@@ -5,6 +5,7 @@ const path = require('path');
 const cron = require('node-cron');
 const nodemailer = require('nodemailer');
 const expressLayouts = require('express-ejs-layouts');
+const Reminder = require('./models/reminder');
 
 const app = express();
 
@@ -18,10 +19,13 @@ app.set('layout', 'layout');
 
 // MongoDB Connection
 mongoose
-  .connect(process.env.MONGODB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
+  .connect(
+    process.env.MONGODB_URI || 'mongodb://localhost:27017/email-reminder',
+    {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    }
+  )
   .then(() => console.log('Connected to MongoDB'))
   .catch((err) => console.error('MongoDB connection error:', err));
 
@@ -61,6 +65,30 @@ app.get('/reminders', async (req, res) => {
     res.redirect('/?error=true');
   }
 });
+
+app.get('/schedule', (req, res) => {
+  res.render('schedule', {
+    title: 'Schedule Reminder',
+    currentPage: 'schedule',
+  });
+});
+
+app.post('/schedule', async (req, res) => {
+  try {
+    const { email, message, datetime } = req.body;
+    const reminder = new Reminder({
+      email,
+      message,
+      scheduledTime: new Date(datetime),
+    });
+    await reminder.save();
+    res.redirect('/schedule?success=true');
+  } catch (error) {
+    res.redirect('/schedule?error=true');
+  }
+});
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
