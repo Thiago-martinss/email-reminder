@@ -27,3 +27,37 @@ mongoose
   )
   .then(() => console.log("Connected to MongoDB"))
   .catch((err) => console.error("MongoDB connection error:", err));
+
+  // Routes
+  app.get("/", (req, res) => {
+    res.render("index", {
+      title: "Email Reminder App",
+      currentPage: "home",
+    });
+  });
+  
+  app.get("/about", (req, res) => {
+    res.render("about", {
+      title: "About - Email Reminder App",
+      currentPage: "about",
+    });
+  });
+  
+  app.get("/reminders", async (req, res) => {
+    try {
+      const reminders = await Reminder.find().sort({ scheduledTime: 1 });
+      res.render("reminders", {
+        reminders,
+        title: "My Reminders",
+        currentPage: "reminders",
+      });
+    } catch (error) {
+      res.redirect("/?error=true");
+    }
+  });
+
+
+  const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
