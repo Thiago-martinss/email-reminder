@@ -88,7 +88,30 @@ app.post('/schedule', async (req, res) => {
   }
 });
 
+// Cron job to check and send reminders
+cron.schedule('* * * * *', async () => {
+  try {
+    const now = new Date();
+    const reminders = await Reminder.find({
+      scheduledTime: { $lte: now },
+      sent: false,
+    });
 
+    for (const reminder of reminders) {
+      await transporter.sendMail({
+        from: process.env.EMAIL_USER,
+        to: reminder.email,
+        subject: 'Reminder',
+        text: reminder.message,
+      });
+
+      reminder.sent = true;
+      await reminder.save();
+    }
+  } catch (error) {
+    console.error('Error sending reminders:', error);
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
